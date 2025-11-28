@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Panel Integral de KPIs | IM DATA</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Plotly -->
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+  <style>
+    :root {
+      --bg-body: #f3f4f6;
+      --bg-card: #ffffff;
+      --primary: #2563eb;
+      --primary-soft: #e5efff;
+      --primary-strong: #1d4ed8;
+      --accent: #0ea5e9;
+      --accent-soft: #e0f2fe;
+      --text-main: #0f172a;
+      --text-muted: #6b7280;
+      --border-soft: #e5e7eb;
+      --radius-lg: 22px;
+      --shadow-soft: 0 18px 40px rgba(15, 23, 42, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, #e5f0ff 0, #f9fafb 45%, #e5f0ff 95%);
+      color: var(--text-main);
+      line-height: 1.55;
+    }
+
+    .page-wrapper {
+      padding: 30px 16px 40px;
+      max-width: 1120px;
+      margin: 0 auto 60px;
+    }
+
+    .card-shell {
+      background: var(--bg-card);
+      border-radius: 32px;
+      box-shadow: var(--shadow-soft);
+      padding: 32px 34px 36px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Header global */
+    .top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .top-title-block h1 {
+      margin: 0 0 4px;
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .top-title-block p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.98rem;
+      max-width: 620px;
+    }
+
+    .imdata-logo {
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .imdata-logo span {
+      color: var(--primary);
+    }
+
+    /* Menú superior (pestañas) */
+    .tab-strip {
+      margin-top: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .tab-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 7px 15px;
+      font-size: 0.86rem;
+      background: #eef2ff;
+      color: #4b5563;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.1s ease;
+    }
+
+    .tab-btn:hover {
+      background: #e0ebff;
+      transform: translateY(-1px);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Contenido general */
+    .dashboard-section {
+      margin-top: 26px;
+      display: none;
+      min-height: 520px;
+    }
+
+    .dashboard-section.active {
+      display: block;
+    }
+
+    /* Vista índice (overview) */
+    .overview-grid {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .overview-card {
+      background: #f9fafb;
+      border-radius: 18px;
+      border: 1px solid var(--border-soft);
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .overview-card h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .overview-card p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .badge-pill {
+      align-self: flex-start;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-strong);
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+
+    .overview-actions {
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-link {
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .small-text {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Layout de dashboard */
+    .panel-layout {
+      display: flex;
+      gap: 26px;
+      align-items: stretch;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .panel-main {
+      flex: 1 1 56%;
+      min-width: 260px;
+    }
+
+    .panel-side {
+      flex: 1 1 34%;
+      min-width: 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chart-box {
+      background: #f9fafb;
+      border-radius: 20px;
+      border: 1px solid var(--border-soft);
+      padding: 16px 16px 12px;
+      height: 340px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chart-title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #111827;
+    }
+
+    .chart-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .chart-container {
+      flex: 1;
+      min-height: 240px;
+    }
+
+    .kpi-card {
+      background: #f9fafb;
+      border-radius: 18px;
+      border: 1px solid var(--border-soft);
+      padding: 12px 14px 13px;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .kpi-value {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--primary-strong);
+      margin-bottom: 2px;
+    }
+
+    .kpi-note {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .text-block {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .section-header h2 {
+      margin: 0;
+      font-size: 1.5rem;
+      letter-spacing: -0.03em;
+    }
+
+    .section-header p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .section-controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .pill-btn {
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      padding: 5px 12px;
+      background: #ffffff;
+      font-size: 0.8rem;
+      cursor: pointer;
+      color: #374151;
+    }
+
+    .pill-btn.primary {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .pill-btn.ghost {
+      background: #f9fafb;
+    }
+
+    .pill-btn:hover {
+      filter: brightness(0.97);
+    }
+
+    /* Recomendaciones */
+    .rec-grid {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .rec-card {
+      background: #f9fafb;
+      border-radius: 18px;
+      border: 1px solid var(--border-soft);
+      padding: 12px 14px 13px;
+    }
+
+    .rec-card h3 {
+      margin: 0 0 4px;
+      font-size: 0.98rem;
+    }
+
+    .rec-card p {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    /* Responsivo */
+    @media (max-width: 800px) {
+      .card-shell {
+        padding: 22px 18px 28px;
+        border-radius: 22px;
+      }
+
+      .panel-layout {
+        flex-direction: column;
+      }
+      .panel-main,
+      .panel-side {
+        flex: 1 1 100%;
+      }
+      .overview-grid,
+      .rec-grid {
+        grid-template-columns: 1fr;
+      }
+      .top-header {
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .top-title-block h1 {
+        font-size: 1.6rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="page-wrapper">
+  <div class="card-shell" id="top">
+
+    <!-- HEADER GLOBAL -->
+    <header class="top-header">
+      <div class="top-title-block">
+        <h1>Panel Integral de KPIs</h1>
+        <p>
+          Visión unificada de la demanda, inventario, clientes y operaciones para
+          la toma de decisiones ejecutivas. Navega por las secciones para explorar
+          cada dimensión del desempeño.
+        </p>
+      </div>
+      <div class="imdata-logo">IM <span>DATA</span></div>
+    </header>
+
+    <!-- TABS SUPERIORES (incluye menú principal) -->
+    <div class="tab-strip">
+      <button class="tab-btn active" data-section="overview">Resumen general</button>
+      <button class="tab-btn" data-section="kpi_resumen">1. KPIs principales</button>
+      <button class="tab-btn" data-section="demanda">2. Analítica de demanda</button>
+      <button class="tab-btn" data-section="inventario">3. Inventario y rotación</button>
+      <button class="tab-btn" data-section="clientes">4. Clientes y mercado</button>
+      <button class="tab-btn" data-section="experiencia">5. Servicio y experiencia</button>
+      <button class="tab-btn" data-section="operaciones">6. Operaciones CEDIS</button>
+      <button class="tab-btn" data-section="equipo">7. Equipo y productividad</button>
+      <button class="tab-btn" data-section="tendencias">8. Tendencias</button>
+      <button class="tab-btn" data-section="alertas">9. Alertas de riesgo</button>
+      <button class="tab-btn" data-section="recomendaciones">10. Recomendaciones</button>
+    </div>
+
+    <!-- ====================== SECCIÓN OVERVIEW ======================= -->
+    <section id="overview" class="dashboard-section active">
+      <div class="section-header">
+        <div>
+          <h2>Contenido del panel</h2>
+          <p>Diez vistas conectadas que resumen el desempeño comercial y operativo.</p>
+        </div>
+      </div>
+
+      <div class="overview-grid">
+        <article class="overview-card">
+          <span class="badge-pill">01</span>
+          <h3>KPIs principales</h3>
+          <p>Resumen ejecutivo de ventas, margen y nivel de servicio.</p>
+          <div class="overview-actions">
+            <button class="btn-link" data-section="kpi_resumen">Ver panel</button>
+            <span class="small-text">Actualizado mensualmente</span>
+          </div>
+        </article>
+
+        <article class="overview-card">
+          <span class="badge-pill">02</span>
+          <h3>Analítica de demanda</h3>
+          <p>Demanda histórica vs pronosticada y banda de predicción.</p>
+          <div class="overview-actions">
+            <button class="btn-link" data-section="demanda">Ver panel</button>
+            <span class="small-text">Modelo ARIMA / ML</span>
+          </div>
+        </article>
+
+        <article class="overview-card">
+          <span class="badge-pill">03</span>
+          <h3>Inventario y rotación</h3>
+          <p>Días de inventario por línea y rotación de productos clave.</p>
+          <div class="overview-actions">
+            <button class="btn-link" data-section="inventario">Ver panel</button>
+            <span class="small-text">CEDIS y tiendas</span>
+          </div>
+        </article>
+
+        <article class="overview-card">
+          <span class="badge-pill">04</span>
+          <h3>Clientes y mercado</h3>
+          <p>Ventas por segmento, ticket promedio y churn estimado.</p>
+          <div class="overview-actions">
+            <button class="btn-link" data-section="clientes">Ver panel</button>
+            <span class="small-text">Segmentación B2B/B2C</span>
+          </div>
+        </article>
+
+        <article class="overview-card">
+          <span class="badge-pill">05</span>
+          <h3>Servicio y experiencia</h3>
+          <p>Nivel de servicio, OTIF y percepción del cliente.</p>
+          <div class="overview-actions">
+            <button class="btn-link" data-section="experiencia">Ver panel</button>
+            <span class="small-text">Encuestas y SLA</span>
+          </div>
+        </article>
+
+        <article class="overview-card">
+          <span class="badge-pill">06</span>
+          <h3>Operaciones CEDIS</h3>
+          <p>Productividad, cumplimiento de cortes y capacidad utilizada.</p>
+          <div class="overview-actions">
+            <button class="btn-link" data-section="operaciones">Ver panel</button>
+            <span class="small-text">Turnos y rutas</span>
+          </div>
+        </article>
+
+        <article class="overview-card">
+          <span class="badge-pill">07</span>
+          <h3>Equipo y productividad</h3>
+          <p>Indicadores de desempeño por equipo operativo y comercial.</p>
+          <div class="overview-actions">
+            <button class="btn-link" data-section="equipo">Ver panel</button>
+            <span class="small-text">Headcount &amp; FTE</span>
+          </div>
+        </article>
+
+        <article class="overview-card">
+          <span class="badge-pill">08</span>
+          <h3>Tendencias</h3>
+          <p>Visión de largo plazo: estacionalidad y crecimiento.</p>
+          <div class="overview-actions">
+            <button class="btn-link" data-section="tendencias">Ver panel</button>
+            <span class="small-text">24 meses</span>
+          </div>
+        </article>
+
+        <article class="overview-card">
+          <span class="badge-pill">09</span>
+          <h3>Alertas de riesgo</h3>
+          <p>Meses y productos con mayor probabilidad de quiebre.</p>
+          <div class="overview-actions">
+            <button class="btn-link" data-section="alertas">Ver panel</button>
+            <span class="small-text">Mapa de calor</span>
+          </div>
+        </article>
+
+        <article class="overview-card">
+          <span class="badge-pill">10</span>
+          <h3>Recomendaciones ejecutivas</h3>
+          <p>Acciones priorizadas para los próximos meses.</p>
+          <div class="overview-actions">
+            <button class="btn-link" data-section="recomendaciones">Ver panel</button>
+            <span class="small-text">Roadmap trimestral</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ====================== 1. KPI RESUMEN ======================= -->
+    <section id="kpi_resumen" class="dashboard-section">
+      <div class="section-header">
+        <div>
+          <h2>KPIs principales</h2>
+          <p>Resumen ejecutivo de ventas, margen y nivel de servicio.</p>
+        </div>
+        <div class="section-controls">
+          <button class="pill-btn ghost" data-section="overview">← Volver al menú</button>
+          <button class="pill-btn primary" data-download="chart-kpi-resumen">Descargar dashboard (PNG)</button>
+        </div>
+      </div>
+
+      <div class="panel-layout">
+        <div class="panel-main">
+          <div class="chart-box">
+            <div class="chart-title">Ventas mensuales 2024</div>
+            <div class="chart-subtitle">Unidades vendidas por mes (todas las líneas).</div>
+            <div id="chart-kpi-resumen" class="chart-container"></div>
+          </div>
+        </div>
+
+        <div class="panel-side">
+          <div class="kpi-card">
+            <div class="kpi-label">Ingresos acumulados (Ene–Jun)</div>
+            <div class="kpi-value">$ 12.4 M</div>
+            <div class="kpi-note">Crecimiento de 11.2% vs. mismo periodo del año anterior.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Margen bruto</div>
+            <div class="kpi-value">34.8%</div>
+            <div class="kpi-note">Margen estable con ligera mejora en los meses de mayor volumen.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Nivel de servicio (OTIF)</div>
+            <div class="kpi-value">96.1%</div>
+            <div class="kpi-note">Entregas a tiempo y completas sobre el total de pedidos.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== 2. DEMANDA ======================= -->
+    <section id="demanda" class="dashboard-section">
+      <div class="section-header">
+        <div>
+          <h2>Analítica de demanda</h2>
+          <p>Comparación entre demanda histórica y pronosticada para los próximos meses.</p>
+        </div>
+        <div class="section-controls">
+          <button class="pill-btn ghost" data-section="overview">← Volver al menú</button>
+          <button class="pill-btn primary" data-download="chart-demanda">Descargar dashboard (PNG)</button>
+        </div>
+      </div>
+
+      <div class="panel-layout">
+        <div class="panel-main">
+          <div class="chart-box">
+            <div class="chart-title">Demanda histórica vs pronosticada 2024</div>
+            <div class="chart-subtitle">Modelo de pronóstico con banda de confianza.</div>
+            <div id="chart-demanda" class="chart-container"></div>
+          </div>
+        </div>
+
+        <div class="panel-side">
+          <div class="kpi-card">
+            <div class="kpi-label">Demanda histórica (Ene–Jun)</div>
+            <div class="kpi-value">10,440</div>
+            <div class="kpi-note">Base utilizada para calibrar el modelo de pronóstico.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Crecimiento vs Ene</div>
+            <div class="kpi-value">39.3%</div>
+            <div class="kpi-note">Incremento del volumen entre enero y junio.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">MAPE del modelo</div>
+            <div class="kpi-value">12%</div>
+            <div class="kpi-note">Error porcentual medio absoluto en la validación.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== 3. INVENTARIO ======================= -->
+    <section id="inventario" class="dashboard-section">
+      <div class="section-header">
+        <div>
+          <h2>Inventario y rotación</h2>
+          <p>Días de inventario y rotación por línea de producto.</p>
+        </div>
+        <div class="section-controls">
+          <button class="pill-btn ghost" data-section="overview">← Volver al menú</button>
+          <button class="pill-btn primary" data-download="chart-inventario">Descargar dashboard (PNG)</button>
+        </div>
+      </div>
+
+      <div class="panel-layout">
+        <div class="panel-main">
+          <div class="chart-box">
+            <div class="chart-title">Días de inventario por línea</div>
+            <div class="chart-subtitle">Comparación entre inventario actual y objetivo.</div>
+            <div id="chart-inventario" class="chart-container"></div>
+          </div>
+        </div>
+
+        <div class="panel-side">
+          <div class="kpi-card">
+            <div class="kpi-label">Inventario total</div>
+            <div class="kpi-value">47 días</div>
+            <div class="kpi-note">Promedio ponderado de las tres líneas de producto.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Reducción vs año anterior</div>
+            <div class="kpi-value">-9 días</div>
+            <div class="kpi-note">Mejoras en planificación y reposición.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Línea con mayor oportunidad</div>
+            <div class="kpi-value">Línea C</div>
+            <div class="kpi-note">Inventario 60% por encima del objetivo de rotación.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== 4. CLIENTES ======================= -->
+    <section id="clientes" class="dashboard-section">
+      <div class="section-header">
+        <div>
+          <h2>Clientes y mercado</h2>
+          <p>Distribución de ventas por segmento y tasa de churn estimada.</p>
+        </div>
+        <div class="section-controls">
+          <button class="pill-btn ghost" data-section="overview">← Volver al menú</button>
+          <button class="pill-btn primary" data-download="chart-clientes">Descargar dashboard (PNG)</button>
+        </div>
+      </div>
+
+      <div class="panel-layout">
+        <div class="panel-main">
+          <div class="chart-box">
+            <div class="chart-title">Ventas por segmento de cliente</div>
+            <div class="chart-subtitle">Participación relativa de cada segmento.</div>
+            <div id="chart-clientes" class="chart-container"></div>
+          </div>
+        </div>
+
+        <div class="panel-side">
+          <div class="kpi-card">
+            <div class="kpi-label">Churn estimado 12 meses</div>
+            <div class="kpi-value">7.8%</div>
+            <div class="kpi-note">Porcentaje de clientes con riesgo de baja.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Ticket promedio</div>
+            <div class="kpi-value">$ 1,430</div>
+            <div class="kpi-note">Considerando todas las líneas y segmentos.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Top 50 clientes</div>
+            <div class="kpi-value">43.2%</div>
+            <div class="kpi-note">Participación en las ventas totales.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== 5. EXPERIENCIA ======================= -->
+    <section id="experiencia" class="dashboard-section">
+      <div class="section-header">
+        <div>
+          <h2>Servicio y experiencia</h2>
+          <p>Nivel de servicio, OTIF y percepción del cliente.</p>
+        </div>
+        <div class="section-controls">
+          <button class="pill-btn ghost" data-section="overview">← Volver al menú</button>
+          <button class="pill-btn primary" data-download="chart-experiencia">Descargar dashboard (PNG)</button>
+        </div>
+      </div>
+
+      <div class="panel-layout">
+        <div class="panel-main">
+          <div class="chart-box">
+            <div class="chart-title">Nivel de servicio vs objetivo</div>
+            <div class="chart-subtitle">Porcentaje de pedidos entregados dentro de la ventana objetivo.</div>
+            <div id="chart-experiencia" class="chart-container"></div>
+          </div>
+        </div>
+
+        <div class="panel-side">
+          <div class="kpi-card">
+            <div class="kpi-label">NPS (Net Promoter Score)</div>
+            <div class="kpi-value">54</div>
+            <div class="kpi-note">Encuesta a clientes clave en el último trimestre.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Quejas por faltantes</div>
+            <div class="kpi-value">-32%</div>
+            <div class="kpi-note">Reducción respecto al mismo periodo del año anterior.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Cumplimiento de SLA</div>
+            <div class="kpi-value">94%</div>
+            <div class="kpi-note">Tiempo de atención a incidencias críticas.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== 6. OPERACIONES ======================= -->
+    <section id="operaciones" class="dashboard-section">
+      <div class="section-header">
+        <div>
+          <h2>Operaciones CEDIS</h2>
+          <p>Productividad y utilización de capacidad en el centro de distribución.</p>
+        </div>
+        <div class="section-controls">
+          <button class="pill-btn ghost" data-section="overview">← Volver al menú</button>
+          <button class="pill-btn primary" data-download="chart-operaciones">Descargar dashboard (PNG)</button>
+        </div>
+      </div>
+
+      <div class="panel-layout">
+        <div class="panel-main">
+          <div class="chart-box">
+            <div class="chart-title">Productividad por turno</div>
+            <div class="chart-subtitle">Pedidos preparados por hora por turno de operación.</div>
+            <div id="chart-operaciones" class="chart-container"></div>
+          </div>
+        </div>
+
+        <div class="panel-side">
+          <div class="kpi-card">
+            <div class="kpi-label">Capacidad utilizada</div>
+            <div class="kpi-value">82%</div>
+            <div class="kpi-note">Promedio mensual del primer semestre.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Exactitud de inventario</div>
+            <div class="kpi-value">98.3%</div>
+            <div class="kpi-note">Resultado de conteos cíclicos vs sistema.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Coste por pedido</div>
+            <div class="kpi-value">$ 21.4</div>
+            <div class="kpi-note">Incluye mano de obra y costos logísticos.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== 7. EQUIPO ======================= -->
+    <section id="equipo" class="dashboard-section">
+      <div class="section-header">
+        <div>
+          <h2>Equipo y productividad</h2>
+          <p>Desempeño por equipo operativo y comercial.</p>
+        </div>
+        <div class="section-controls">
+          <button class="pill-btn ghost" data-section="overview">← Volver al menú</button>
+          <button class="pill-btn primary" data-download="chart-equipo">Descargar dashboard (PNG)</button>
+        </div>
+      </div>
+
+      <div class="panel-layout">
+        <div class="panel-main">
+          <div class="chart-box">
+            <div class="chart-title">Productividad por equipo</div>
+            <div class="chart-subtitle">Unidades procesadas por FTE en el semestre.</div>
+            <div id="chart-equipo" class="chart-container"></div>
+          </div>
+        </div>
+
+        <div class="panel-side">
+          <div class="kpi-card">
+            <div class="kpi-label">Ausentismo promedio</div>
+            <div class="kpi-value">3.1%</div>
+            <div class="kpi-note">Incluye incapacidades y ausencias no programadas.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Horas de capacitación</div>
+            <div class="kpi-value">18 h/FTE</div>
+            <div class="kpi-note">Programas de mejora continua e IA aplicada.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Cumplimiento de objetivos</div>
+            <div class="kpi-value">87%</div>
+            <div class="kpi-note">Colaboradores que alcanzan al menos el 90% de su meta.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== 8. TENDENCIAS ======================= -->
+    <section id="tendencias" class="dashboard-section">
+      <div class="section-header">
+        <div>
+          <h2>Tendencias de largo plazo</h2>
+          <p>Evolución de la demanda y del nivel de servicio en 24 meses.</p>
+        </div>
+        <div class="section-controls">
+          <button class="pill-btn ghost" data-section="overview">← Volver al menú</button>
+          <button class="pill-btn primary" data-download="chart-tendencias">Descargar dashboard (PNG)</button>
+        </div>
+      </div>
+
+      <div class="panel-layout">
+        <div class="panel-main">
+          <div class="chart-box">
+            <div class="chart-title">Tendencia 24 meses</div>
+            <div class="chart-subtitle">Demanda total vs nivel de servicio.</div>
+            <div id="chart-tendencias" class="chart-container"></div>
+          </div>
+        </div>
+
+        <div class="panel-side">
+          <div class="kpi-card">
+            <div class="kpi-label">Crecimiento anual compuesto</div>
+            <div class="kpi-value">8.6%</div>
+            <div class="kpi-note">Basado en los últimos dos años de ventas.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Estacionalidad principal</div>
+            <div class="kpi-value">Q2</div>
+            <div class="kpi-note">El segundo trimestre concentra el pico de demanda.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Variación del nivel de servicio</div>
+            <div class="kpi-value">±3.2 pts</div>
+            <div class="kpi-note">Rango típico alrededor del objetivo anual.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== 9. ALERTAS ======================= -->
+    <section id="alertas" class="dashboard-section">
+      <div class="section-header">
+        <div>
+          <h2>Alertas de riesgo</h2>
+          <p>Meses y líneas de producto con mayor riesgo de quiebre de stock.</p>
+        </div>
+        <div class="section-controls">
+          <button class="pill-btn ghost" data-section="overview">← Volver al menú</button>
+          <button class="pill-btn primary" data-download="chart-alertas">Descargar dashboard (PNG)</button>
+        </div>
+      </div>
+
+      <div class="panel-layout">
+        <div class="panel-main">
+          <div class="chart-box">
+            <div class="chart-title">Riesgo de quiebre por mes y línea</div>
+            <div class="chart-subtitle">Mapa de calor de porcentaje de riesgo.</div>
+            <div id="chart-alertas" class="chart-container"></div>
+          </div>
+        </div>
+
+        <div class="panel-side">
+          <div class="kpi-card">
+            <div class="kpi-label">Mes más crítico</div>
+            <div class="kpi-value">Abr</div>
+            <div class="kpi-note">Mayor concentración de probabilidades de quiebre.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Línea más expuesta</div>
+            <div class="kpi-value">Línea A</div>
+            <div class="kpi-note">Alta rotación y ventanas de reposición ajustadas.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Reducción potencial de quiebres</div>
+            <div class="kpi-value">35%</div>
+            <div class="kpi-note">Si se aplican las recomendaciones de inventario.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== 10. RECOMENDACIONES ======================= -->
+    <section id="recomendaciones" class="dashboard-section">
+      <div class="section-header">
+        <div>
+          <h2>Recomendaciones ejecutivas</h2>
+          <p>Acciones priorizadas para los próximos 3–6 meses.</p>
+        </div>
+        <div class="section-controls">
+          <button class="pill-btn ghost" data-section="overview">← Volver al menú</button>
+        </div>
+      </div>
+
+      <p class="text-block">
+        Las siguientes recomendaciones integran la información de demanda, inventario, servicio y operación.
+        Están pensadas como guía de conversación para comités ejecutivos y sesiones de planeación.
+      </p>
+
+      <div class="rec-grid">
+        <div class="rec-card">
+          <h3>1. Ajustar políticas de inventario</h3>
+          <p>
+            Incrementar en 15–20% el stock de seguridad de la Línea A en los meses de mayor demanda
+            y reducir gradualmente el exceso de la Línea C mediante promociones y transferencias entre
+            canales de venta.
+          </p>
+        </div>
+        <div class="rec-card">
+          <h3>2. Fortalecer el modelo de pronóstico</h3>
+          <p>
+            Integrar variables externas (campañas, calendario escolar, clima) para reducir el MAPE por debajo
+            del 10% y mejorar la precisión de los planes de producción.
+          </p>
+        </div>
+        <div class="rec-card">
+          <h3>3. Segmentar el servicio por tipo de cliente</h3>
+          <p>
+            Definir niveles de servicio diferenciados para clientes estratégicos y de alto crecimiento,
+            asegurando prioridad en surtido y tiempos de entrega.
+          </p>
+        </div>
+        <div class="rec-card">
+          <h3>4. Automatizar reportes operativos</h3>
+          <p>
+            Consolidar en un solo flujo automatizado la generación de dashboards para dirección, reduciendo
+            el tiempo de preparación de reportes manuales en al menos un 70%.
+          </p>
+        </div>
+        <div class="rec-card">
+          <h3>5. Programa de desarrollo del equipo</h3>
+          <p>
+            Crear un plan de capacitación en analítica de datos e inteligencia de negocios para mandos medios,
+            con foco en el uso de tableros y toma de decisiones basada en datos.
+          </p>
+        </div>
+        <div class="rec-card">
+          <h3>6. Hoja de ruta de IA</h3>
+          <p>
+            Definir un roadmap de casos de uso de IA para la empresa: pronóstico de demanda, recomendación de
+            surtido, análisis de texto de quejas y generación automática de resúmenes ejecutivos.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+  // ========= Navegación entre secciones ==========
+  function showSection(id) {
+    document.querySelectorAll(".dashboard-section").forEach(sec => {
+      sec.classList.toggle("active", sec.id === id);
+    });
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.section === id);
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  document.querySelectorAll("[data-section]").forEach(el => {
+    el.addEventListener("click", () => showSection(el.dataset.section));
+  });
+
+  // ========= Datos sintéticos para los gráficos ==========
+  const meses = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+  const demandaReal = [1450, 1580, 1720, 1880, 2010, 2190, null,null,null,null,null,null];
+  const demandaPron = [null,null,null,null,null,null, 2300, 2420, 2550, 2680, 2810, 2950];
+  const bandaMin = [null,null,null,null,null,null, 2200, 2320, 2440, 2570, 2700, 2820];
+  const bandaMax = [null,null,null,null,null,null, 2400, 2520, 2660, 2790, 2920, 3080];
+
+  // ventas para KPI resumen
+  const ventasMensuales = [1450, 1580, 1720, 1880, 2010, 2190];
+
+  // Inventario por línea
+  const lineas = ["Línea A","Línea B","Línea C"];
+  const diasInventarioActual = [32, 48, 60];
+  const diasInventarioObjetivo = [28, 40, 38];
+
+  // Clientes
+  const segmentos = ["Retail", "Mayoristas", "E-commerce", "Corporativo"];
+  const ventasSegmento = [38, 27, 21, 14];
+
+  // Servicio y experiencia
+  const servicioActual = [93, 95, 96, 94, 97, 96];
+  const servicioObjetivo = new Array(servicioActual.length).fill(96);
+
+  // Operaciones
+  const turnos = ["Matutino","Vespertino","Nocturno"];
+  const productividadTurno = [115, 102, 96];
+
+  // Equipo
+  const equipos = ["Operaciones","Comercial","Soporte","Planeación"];
+  const productividadEquipo = [108, 95, 88, 101];
+
+  // Tendencias 24 meses
+  const meses24 = [];
+  const demanda24 = [];
+  const servicio24 = [];
+  for (let i = 0; i < 24; i++) {
+    meses24.push("M" + (i + 1));
+    demanda24.push(1400 + i * 40 + (i % 4) * 60);
+    servicio24.push(94 + (Math.sin(i / 4) * 2));
+  }
+
+  // Alertas (heatmap simple)
+  const riesgoMes = ["Ene","Feb","Mar","Abr","May","Jun"];
+  const riesgoLineas = ["Línea A","Línea B","Línea C"];
+  const riesgoValores = [
+    [15, 18, 22, 28, 19, 23],   // Línea A
+    [10, 12, 17, 20, 16, 18],   // Línea B
+    [7, 9, 11, 14, 10, 12]      // Línea C
+  ];
+
+  // ========= Gráficos ==========
+  function crearGraficoKpiResumen() {
+    const trace = {
+      x: meses.slice(0,6),
+      y: ventasMensuales,
+      type: "scatter",
+      mode: "lines+markers",
+      line: { color: "#2563eb", width: 3 },
+      marker: { size: 7, color: "#1d4ed8" },
+      fill: "tozeroy",
+      fillcolor: "rgba(37,99,235,0.12)",
+      name: "Unidades vendidas"
+    };
+
+    const layout = {
+      margin: { t: 10, r: 10, b: 40, l: 60 },
+      height: 300,
+      xaxis: { tickfont: { size: 11 } },
+      yaxis: { title: "Unidades", tickfont: { size: 11 } },
+      showlegend: false
+    };
+
+    Plotly.newPlot("chart-kpi-resumen", [trace], layout, {responsive: true, displaylogo: false});
+  }
+
+  function crearGraficoDemanda() {
+    const real = {
+      x: meses,
+      y: demandaReal,
+      type: "scatter",
+      mode: "lines+markers",
+      name: "Demanda real",
+      line: { color: "#2563eb", width: 3 },
+      marker: { size: 7, color: "#1d4ed8" }
+    };
+
+    const pron = {
+      x: meses,
+      y: demandaPron,
+      type: "scatter",
+      mode: "lines+markers",
+      name: "Demanda pronosticada",
+      line: { color: "#60a5fa", width: 3, dash: "dash" },
+      marker: { size: 6, color: "#60a5fa" }
+    };
+
+    const bandMinTrace = {
+      x: meses,
+      y: bandaMin,
+      type: "scatter",
+      mode: "lines",
+      line: { color: "rgba(191,219,254,0.2)" },
+      showlegend: false
+    };
+
+    const bandMaxTrace = {
+      x: meses,
+      y: bandaMax,
+      type: "scatter",
+      mode: "lines",
+      fill: "tonexty",
+      fillcolor: "rgba(191,219,254,0.9)",
+      line: { color: "rgba(191,219,254,0.2)" },
+      name: "Rango de predicción"
+    };
+
+    const layout = {
+      margin: { t: 10, r: 10, b: 40, l: 60 },
+      height: 300,
+      xaxis: { tickfont: { size: 11 } },
+      yaxis: { title: "Unidades vendidas", tickfont: { size: 11 } },
+      legend: { orientation: "h", y: -0.25 }
+    };
+
+    Plotly.newPlot("chart-demanda", [real, pron, bandMinTrace, bandMaxTrace], layout, {
+      responsive: true,
+      displaylogo: false
+    });
+  }
+
+  function crearGraficoInventario() {
+    const actual = {
+      x: lineas,
+      y: diasInventarioActual,
+      type: "bar",
+      name: "Actual",
+      marker: { color: "#2563eb" }
+    };
+
+    const objetivo = {
+      x: lineas,
+      y: diasInventarioObjetivo,
+      type: "bar",
+      name: "Objetivo",
+      marker: { color: "#93c5fd" }
+    };
+
+    const layout = {
+      barmode: "group",
+      margin: { t: 10, r: 10, b: 40, l: 60 },
+      height: 300,
+      yaxis: { title: "Días de inventario" },
+      legend: { orientation: "h", y: -0.2 }
+    };
+
+    Plotly.newPlot("chart-inventario", [actual, objetivo], layout, {responsive: true, displaylogo: false});
+  }
+
+  function crearGraficoClientes() {
+    const trace = {
+      values: ventasSegmento,
+      labels: segmentos,
+      type: "pie",
+      hole: 0.45,
+      marker: {
+        colors: ["#1d4ed8","#3b82f6","#60a5fa","#93c5fd"]
+      }
+    };
+
+    const layout = {
+      margin: { t: 10, b: 10, l: 0, r: 0 },
+      height: 300,
+      legend: { orientation: "h", y: -0.15 }
+    };
+
+    Plotly.newPlot("chart-clientes", [trace], layout, {responsive: true, displaylogo: false});
+  }
+
+  function crearGraficoExperiencia() {
+    const traceActual = {
+      x: meses.slice(0, servicioActual.length),
+      y: servicioActual,
+      type: "scatter",
+      mode: "lines+markers",
+      name: "Servicio real",
+      line: { color: "#2563eb", width: 3 },
+      marker: { size: 7 }
+    };
+
+    const traceObj = {
+      x: meses.slice(0, servicioObjetivo.length),
+      y: servicioObjetivo,
+      type: "scatter",
+      mode: "lines",
+      name: "Objetivo",
+      line: { color: "#9ca3af", width: 2, dash: "dash" }
+    };
+
+    const layout = {
+      margin: { t: 10, r: 10, b: 40, l: 60 },
+      height: 300,
+      yaxis: { title: "Nivel de servicio (%)", rangemode: "tozero" },
+      legend: { orientation: "h", y: -0.2 }
+    };
+
+    Plotly.newPlot("chart-experiencia", [traceActual, traceObj], layout, {responsive: true, displaylogo: false});
+  }
+
+  function crearGraficoOperaciones() {
+    const trace = {
+      x: turnos,
+      y: productividadTurno,
+      type: "bar",
+      marker: { color: ["#2563eb","#3b82f6","#93c5fd"] }
+    };
+
+    const layout = {
+      margin: { t: 10, r: 10, b: 40, l: 60 },
+      height: 300,
+      yaxis: { title: "Pedidos por hora" }
+    };
+
+    Plotly.newPlot("chart-operaciones", [trace], layout, {responsive: true, displaylogo: false});
+  }
+
+  function crearGraficoEquipo() {
+    const trace = {
+      x: equipos,
+      y: productividadEquipo,
+      type: "bar",
+      marker: { color: "#2563eb" }
+    };
+
+    const layout = {
+      margin: { t: 10, r: 10, b: 60, l: 60 },
+      height: 300,
+      yaxis: { title: "Unidades / FTE" }
+    };
+
+    Plotly.newPlot("chart-equipo", [trace], layout, {responsive: true, displaylogo: false});
+  }
+
+  function crearGraficoTendencias() {
+    const traceDemanda = {
+      x: meses24,
+      y: demanda24,
+      type: "scatter",
+      mode: "lines",
+      name: "Demanda",
+      line: { color: "#2563eb", width: 3 },
+      fill: "tozeroy",
+      fillcolor: "rgba(37,99,235,0.1)"
+    };
+
+    const traceServicio = {
+      x: meses24,
+      y: servicio24,
+      type: "scatter",
+      mode: "lines",
+      name: "Nivel de servicio",
+      yaxis: "y2",
+      line: { color: "#0ea5e9", width: 2 }
+    };
+
+    const layout = {
+      margin: { t: 10, r: 40, b: 40, l: 60 },
+      height: 300,
+      yaxis: { title: "Unidades" },
+      yaxis2: {
+        title: "Servicio (%)",
+        overlaying: "y",
+        side: "right",
+        rangemode: "tozero"
+      },
+      legend: { orientation: "h", y: -0.2 }
+    };
+
+    Plotly.newPlot("chart-tendencias", [traceDemanda, traceServicio], layout, {responsive: true, displaylogo: false});
+  }
+
+  function crearGraficoAlertas() {
+    const data = [{
+      z: riesgoValores,
+      x: riesgoMes,
+      y: riesgoLineas,
+      type: "heatmap",
+      colorscale: "Blues"
+    }];
+
+    const layout = {
+      margin: { t: 10, r: 10, b: 40, l: 60 },
+      height: 300,
+      xaxis: { title: "Mes" },
+      yaxis: { title: "Línea" }
+    };
+
+    Plotly.newPlot("chart-alertas", data, layout, {responsive: true, displaylogo: false});
+  }
+
+  // ========= Descarga de dashboard ==========
+  document.querySelectorAll("[data-download]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const targetId = btn.getAttribute("data-download");
+      const filename = targetId + "_imdata";
+      Plotly.downloadImage(targetId, {
+        format: "png",
+        width: 1100,
+        height: 600,
+        filename: filename
+      });
+    });
+  });
+
+  // ========= Inicialización ==========
+  crearGraficoKpiResumen();
+  crearGraficoDemanda();
+  crearGraficoInventario();
+  crearGraficoClientes();
+  crearGraficoExperiencia();
+  crearGraficoOperaciones();
+  crearGraficoEquipo();
+  crearGraficoTendencias();
+  crearGraficoAlertas();
+</script>
+
+</body>
+</html>
