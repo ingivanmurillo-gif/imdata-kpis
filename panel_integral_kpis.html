@@ -968,16 +968,35 @@
 
 <script>
   // ========= Navegación entre secciones ==========
-  function showSection(id) {
-    document.querySelectorAll(".dashboard-section").forEach(sec => {
-      sec.classList.toggle("active", sec.id === id);
-    });
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.classList.toggle("active", btn.dataset.section === id);
-    });
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
+function resizeVisiblePlots() {
+  const activeSection = document.querySelector('.dashboard-section.active');
+  if (!activeSection) return;
 
+  // Buscar los divs reales de Plotly dentro de la sección activa
+  const plots = activeSection.querySelectorAll('.js-plotly-plot');
+
+  plots.forEach(div => {
+    if (window.Plotly && typeof Plotly.Plots.resize === "function") {
+      Plotly.Plots.resize(div);
+    }
+  });
+}function showSection(id) {
+  document.querySelectorAll(".dashboard-section").forEach(sec => {
+    sec.classList.toggle("active", sec.id === id);
+  });
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.section === id);
+  });
+
+  // 🔹 Reajusta los gráficos del panel visible después del cambio
+  setTimeout(resizeVisiblePlots, 50);
+
+  window.scrollTo({
+    top: 0,
+    behavior: 'smooth'
+  });
+}
   document.querySelectorAll("[data-section]").forEach(el => {
     el.addEventListener("click", () => showSection(el.dataset.section));
   });
@@ -1305,7 +1324,9 @@
   crearGraficoEquipo();
   crearGraficoTendencias();
   crearGraficoAlertas();
+  
 </script>
+
 
 </body>
 </html>
